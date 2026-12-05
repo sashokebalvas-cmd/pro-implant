@@ -36,3 +36,6 @@ function adult(age){return String(age??'').trim()!==''&&Number.isInteger(Number(
 function patientBounds(id,sex,age){if(!adult(age))return {lo:'',hi:''};if(id==='hb'||id==='hct'){const pair=id==='hb'?(sex==='male'?[130,170]:sex==='female'?[120,150]:[]):(sex==='male'?[40,52]:sex==='female'?[36,47]:[]);return {lo:pair[0]??'',hi:pair[1]??''};}return {lo:labData[id]?.[4]??'',hi:labData[id]?.[5]??''};}
 function egfr2021(creat,sex,age){if(!adult(age)||!['male','female'].includes(sex)||!Number.isFinite(Number(creat))||Number(creat)<=0)return null;const female=sex==='female',r=Number(creat)/88.4/(female?0.7:0.9);return 142*Math.min(r,1)**(female?-0.241:-0.302)*Math.max(r,1)**-1.2*0.9938**Number(age)*(female?1.012:1);}
 if(typeof module!=='undefined')module.exports={labData,labStatus,adult,patientBounds,egfr2021};
+
+function scalePosition(v,lo,hi){return Math.max(2,Math.min(98,25+50*(v-lo)/(hi-lo)));}
+if(typeof module!=="undefined")module.exports.scalePosition=scalePosition;
