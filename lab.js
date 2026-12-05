@@ -28,4 +28,7 @@ hct:['Доля эритроцитов и контекст анемии.','Эри
 dose:['Оценка иммуносупрессии и риска надпочечниковой недостаточности.','Большая доза может увеличивать риски.','Меньшая доза не исключает подавление оси.','Не лабораторный показатель; универсального референса нет.'],
 duration:['Оценка длительности воздействия глюкокортикоидов.','Длительная терапия может увеличивать риски.','Короткий курс не исключает индивидуальные риски.','Не лабораторный показатель.']};
 function labStatus(value,lo,hi){if([value,lo,hi].some(x=>x===undefined||String(x).trim()===''))return 'Недостаточно данных';const [v,l,h]=[value,lo,hi].map(Number);if(![v,l,h].every(Number.isFinite)||v<0||l<0||h<=l)return 'Проверьте значения';return v<l?'Ниже интервала':v>h?'Выше интервала':'В пределах интервала';}
-if(typeof module!=='undefined')module.exports={labData,labStatus};
+function adult(age){return String(age??'').trim()!==''&&Number.isInteger(Number(age))&&Number(age)>=18&&Number(age)<=120;}
+function patientBounds(id,sex,age){if(!adult(age))return {lo:'',hi:''};if(id==='hb'||id==='hct'){const pair=id==='hb'?(sex==='male'?[130,170]:sex==='female'?[120,150]:[]):(sex==='male'?[40,52]:sex==='female'?[36,47]:[]);return {lo:pair[0]??'',hi:pair[1]??''};}return {lo:labData[id]?.[4]??'',hi:labData[id]?.[5]??''};}
+function egfr2021(creat,sex,age){if(!adult(age)||!['male','female'].includes(sex)||!Number.isFinite(Number(creat))||Number(creat)<=0)return null;const female=sex==='female',r=Number(creat)/88.4/(female?0.7:0.9);return 142*Math.min(r,1)**(female?-0.241:-0.302)*Math.max(r,1)**-1.2*0.9938**Number(age)*(female?1.012:1);}
+if(typeof module!=='undefined')module.exports={labData,labStatus,adult,patientBounds,egfr2021};
