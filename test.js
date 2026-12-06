@@ -61,3 +61,5 @@ const held={...v,medPlan:{adaBio:{status:'held',sutures:'yes',agreed:'yes'}}};as
 const tx={...v,medPlan:{tac9:{transplant:'yes',status:'held',oral:'no',agreed:'no'}}};assert.equal(p(tx,['tac9']).level,2);assert.ok(p(tx,['tac9']).plans[0].text.includes('трансплантационной'));
 assert.equal(p({...tx,airway:'yes'},['tac9']).level,3);
 for(const k of ['postSD','postACR','postToci','postTac','postCyc','postCycNon','postMmf','postTeam'])assert.ok(sources[k]);console.log('Postoperative triage, medication and source checks passed');}
+
+{const {postoperativeAssessment:p}=require('./rules');const v={airway:'no',sepsis:'no',bleeding:'no',deepSpread:'no',spread:'no',purulence:'no',worsening:'no',otherInfection:'no',systemic:'no',healing:'yes',followup:'yes'};assert.equal(p({...v,medPlan:{adaBio:{status:'continued',agreed:'yes',oral:'no'}}},['adaBio']).level,2);assert.equal(p({...v,medPlan:{adaBio:{status:'continued',agreed:'yes',oral:'yes'}}},['adaBio']).level,0);assert.ok(p({...v,medPlan:{adaBio:{status:'held',agreed:'yes',sutures:'yes',oral:'no'}}},['adaBio']).plans[0].text.includes('Не выдавать'));}
