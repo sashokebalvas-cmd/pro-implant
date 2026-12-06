@@ -48,4 +48,69 @@ function postoperativeAssessment(v={},meds=[]){
  }
  return {level:Math.max(0,...alerts.map(x=>x.level),...plans.map(x=>x.level)),alerts,plans};
 }
-if(typeof module!=='undefined')module.exports={evaluate,combinations,interactionFlags,prescribingCheck,tripleRx,cardiacCurrent,postoperativeAssessment,postMonitored,postTransplant};
+
+const abNames={penv:'Феноксиметилпенициллин',amox:'Амоксициллин',metro:'Метронидазол',cephalexin:'Цефалексин',azi:'Азитромицин',clar:'Кларитромицин',doxy:'Доксициклин',clinda:'Клиндамицин',amoxclav:'Амоксициллин + клавулановая кислота'};
+function antibioticContext(operation,entries=[]){
+ const op=String(operation||'');
+ const implant=/имплантац|all-on/i.test(op);
+ const complex=/одномомент|all-on|нкр|костн|синус|альвеолопласт/i.test(op);
+ const routine=/простое удаление одного зуба|установка формирователя/i.test(op)&&!complex;
+ return {operation:op,implant,complex,routine,renal:entries.some(e=>String(e.rule).startsWith('renal')),hepatic:entries.some(e=>/^(liver|giIbd)/.test(e.rule)&&!/^giIbd/.test(e.rule)),immune:entries.some(e=>/^(immune|hemeOnc|hemeAnc|bioOral|jakOral|tociOral|gc91|mtx91)/.test(e.rule)||postMonitored.includes(e.id)||['onc11'].includes(e.rule)),ie:entries.some(e=>e.rule==='ie7'),diseaseRisk:entries.some(e=>['dm','onc11','ost','hemeOnc','hemeAnc'].includes(e.rule)),meds:entries.filter(e=>e.kind==='drug').map(e=>e.id)};
+}
+function antibioticOptions(v={},ctx={}){
+ const notices=[],groups=[];const note=(level,text,refs=[])=>notices.push({level,text,refs});
+ const meds=ctx.meds||[];
+ const addGroup=(title,ids,refs)=>groups.push({title,refs,candidates:ids.map((id,i)=>{
+  const issues=[];const warn=(level,text,ref)=>issues.push({level,text,ref});
+  if(['amox','penv','amoxclav'].includes(id)&&['mild','severe'].includes(v.allergy))warn(3,'Аллергия на пенициллины: не выбирать без профильной оценки.','abCaution');
+  if(id==='cephalexin'&&v.allergy==='severe')warn(3,'Не применять при анафилаксии, ангиоотёке или крапивнице после пенициллина; тяжёлые отсроченные реакции также требуют специализированной оценки.','abIE');
+  if(!['none','mild','severe'].includes(v.allergy))warn(2,'Аллергологический анамнез не уточнён.','abCaution');
+  if(ctx.renal||v.renal!=='normal')warn(2,'Проверить функцию почек, диализ и дозу по инструкции конкретного препарата.','abCaution');
+  if(ctx.hepatic||v.hepatic!=='normal')warn(2,'Оценить функцию печени и ограничения конкретного препарата.','abCaution');
+  if(v.pregnancy!=='no')warn(2,'Уточнить беременность/лактацию или неприменимость вопроса.','abCaution');
+  if(v.medReview!=='yes')warn(2,'Не подтверждён полный перечень постоянной терапии.','abInteraction');
+  if(['azi','clar'].includes(id)&&v.qt!=='no')warn(2,'Уточнить удлинение QT, электролиты и сочетанную терапию.','abCaution');
+  if(id==='clinda'||v.cdiff==='yes')warn(2,'Оценить риск C. difficile.','abSecond');
+  if(id==='amoxclav'&&v.clavLiver==='yes')warn(3,'Не применять при предшествующем поражении печени из-за этой комбинации.','abCaution');
+  for(const med of meds){
+   if(med==='war'&&id==='metro'){warn(3,'Варфарин: SDCEP рекомендует не назначать метронидазол.','abInteraction');continue;}
+   if(med==='war'){warn(2,'Варфарин: возможное изменение МНО на фоне антибиотика и инфекции; согласовать мониторинг.','abCaution');}
+   if(med==='mtx9'&&['amox','penv','amoxclav'].includes(id)){warn(2,'Метотрексат: пенициллины могут снижать его почечный клиренс.','abMtx');continue;}
+   const p=prescribingCheck([med],[id])[0];
+   if(p)issues.push({level:p.level,text:p.text,med,url:p.url});
+   else if(med!=='war')issues.push({level:2,text:'Индивидуальная пара не проверена в базе.',med,ref:'abInteraction'});
+  }
+  return {id,name:abNames[id],order:i,level:Math.max(0,...issues.map(x=>x.level)),issues};
+ }).sort((a,b)=>a.level-b.level||a.order-b.order)});
+ const end=()=>({notices,groups,level:Math.max(0,...notices.map(n=>n.level)),context:ctx});
+ if(v.emergency==='yes'){note(3,'Экстренное направление: угроза дыхательным путям, подозрение на сепсис или тяжёлая распространяющаяся инфекция. Не задерживать помощь подбором перорального антибиотика.',['abSD']);return end();}
+ if(v.emergency!=='no'||v.adult!=='yes'){note(2,'Подтвердить взрослый возраст и исключить признаки опасной инфекции.');return end();}
+ if(ctx.ie||v.ie==='yes'){
+  note(2,'Отдельное показание: подтвердить высокий кардиологический риск и инвазивную стоматологическую манипуляцию.',['abIE']);
+  if(v.ie==='yes'&&v.invasive==='yes')addGroup('Профилактика эндокардита (AHA): альтернативы, не комбинация',v.allergy==='none'?['amox']:v.allergy==='severe'?['azi','clar','doxy']:['cephalexin','azi','clar','doxy'],['abIE']);
+  note(0,'Клиндамицин не входит в актуальные схемы профилактики эндокардита AHA.',['abIE']);
+ }else if(v.ie!=='no')note(2,'Уточнить показания к профилактике эндокардита.',['abIE']);
+ if(v.infection==='abscess'){
+  if(v.spread==='yes'||v.systemic==='yes'||v.drainage==='no'){
+   note(2,'Возможны показания к системной терапии. Устранить источник, оценить тяжесть, при необходимости направить.',['abSD']);
+   if(ctx.immune||v.immune!=='no'||ctx.diseaseRisk)note(2,'Системные факторы риска: индивидуальная оценка, стандартный амбулаторный режим не назначается автоматически.',['abSD']);
+   else if(v.allergy==='none')addGroup('Стоматогенный абсцесс — первая линия SDCEP (варианты)', ['penv','amox'],['abFirst']);
+   else if(['mild','severe'].includes(v.allergy))addGroup('Стоматогенный абсцесс — вариант при аллергии на пенициллины',['metro'],['abFirst']);
+   else note(2,'Уточнить аллергию до формирования вариантов.',['abFirst']);
+  }else if(v.spread==='no'&&v.systemic==='no'&&v.drainage==='yes'&&v.immune==='no'&&!ctx.immune&&!ctx.diseaseRisk)note(0,'Локализованный абсцесс при эффективном местном лечении: системный антибиотик рутинно не показан.',['abSD']);
+  else note(2,'Недостаточно данных либо изменённый риск инфекции: индивидуальная оценка.',['abSD']);
+  if(v.failure==='yes'){groups.splice(0,groups.length,...groups.filter(g=>g.refs.includes('abIE')));note(2,'Нет эффекта первой линии: повторная диагностика, контроль источника и консультация; не расширять спектр автоматически.',['abSecond']);}
+  note(0,'При курсе антибиотика — контроль эффекта желательно через 3 дня; раньше при ухудшении.',['abFirst']);
+ }else if(v.infection==='other'){note(2,'Другой диагноз или послеоперационная инфекция: не переносить алгоритм абсцесса на синусит, остеомиелит, периимплантит. Требуется отдельный протокол.',['abSD']);}
+ else if(v.infection==='none'){
+  if(ctx.complex||v.augmentation==='yes')note(2,'Сложная операция, одномоментная имплантация или аугментация: нет универсальной схемы; Cochrane 2026 по аугментации — протокол, не готовый обзор.',['abAug','abCoch']);
+  else if(ctx.implant&&v.augmentation==='no'&&!ctx.immune&&!ctx.diseaseRisk&&v.immune==='no'){
+   note(2,'Обычная имплантация без аугментации: доказательства неоднородны; если врач выбрал профилактику, амоксициллин наиболее изучен. Не назначать длительный курс автоматически.',['abCoch','abReview']);
+   if(v.prophylaxis==='yes'&&v.allergy==='none')addGroup('Имплантация — вариант обсуждения предоперационной профилактики',['amox'],['abCoch']);
+   if(v.prophylaxis==='yes'&&v.allergy!=='none')note(2,'Не формировать автоматическую альтернативу при аллергии: данных недостаточно.',['abCoch']);
+  }else if(ctx.routine&&v.immune==='no'&&!ctx.immune&&!ctx.diseaseRisk)note(0,'При обычном малом вмешательстве без инфекции системный антибиотик рутинно не назначается; эндокардит оценён отдельно.',['abSD']);
+  else note(2,'Объём вмешательства или системные факторы требуют индивидуальной оценки; универсальная профилактика не обоснована.',['abSD']);
+ }else note(2,'Уточнить наличие и характер инфекции до выбора препарата.');
+ return end();
+}
+if(typeof module!=='undefined')module.exports={evaluate,combinations,interactionFlags,prescribingCheck,tripleRx,cardiacCurrent,postoperativeAssessment,postMonitored,postTransplant,antibioticContext,antibioticOptions};
