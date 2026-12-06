@@ -32,3 +32,5 @@ assert.equal(max('orn20',{orn:'yes'}),3);assert.equal(max('orn20',{orn:'no',jawg
 assert.equal(max('infect20',{active:'yes'}),3);assert.equal(max('odont20',{acute:'yes'}),3);assert.equal(max('odont20',{acute:'no',active:'yes',plan:'yes'}),2);
 
 assert.equal(max('paget20',{jaw:'yes'}),2);assert.equal(max('rheum20',{acute:'yes'}),3);assert.equal(max('rheum20',{acute:'no',stable:'yes',plan:'yes',specific20:'no'}),0);
+
+assert.equal(max('met201',{egfr:'80',acute:'no',fasting:'no'}),0);assert.equal(max('met201',{egfr:'29',acute:'no',fasting:'no'}),2);assert.equal(max('met201',{acute:'yes'}),3);
