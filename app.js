@@ -143,7 +143,7 @@ const abFields=[
  ['hepatic','Функция печени',[['','Не уточнена'],['normal','Сохранена'],['impaired','Нарушена']]],
  ['pregnancy','Беременность / лактация?',abYes],['qt','Риск удлинения QT?',abYes],['cdiff','C. difficile в анамнезе?',abYes],['medReview','Полный список постоянных препаратов подтверждён?',abYes]
 ];
-function abContextNow(){return antibioticContext($('op').value,[...selected].map(id=>({id,rule:db[id].rule,kind:db[id].kind})));}
+function abContextNow(){return antibioticContext($('op').value,[...selected].map(id=>({id,rule:db[id].rule,kind:db[id].kind,clinicalLevel:adult($('age').value)?Math.max(0,...evaluate(db[id].rule,values[id]||{},id).map(x=>x.level)):2})));}
 function abRender(){
  const c=abContextNow(),root=$('abContext');root.replaceChildren();el('strong',c.operation,root);
  const names=[...selected].map(id=>db[id].name);el('p',names.length?'Учтены: '+names.join(', '):'Заболевания и препараты не выбраны; это не подтверждает их отсутствие.',root);

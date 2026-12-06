@@ -55,7 +55,7 @@ function antibioticContext(operation,entries=[]){
  const implant=/имплантац|all-on/i.test(op);
  const complex=/одномомент|all-on|нкр|костн|синус|альвеолопласт/i.test(op);
  const routine=/простое удаление одного зуба|установка формирователя/i.test(op)&&!complex;
- return {operation:op,implant,complex,routine,renal:entries.some(e=>String(e.rule).startsWith('renal')),hepatic:entries.some(e=>/^(liver|giIbd)/.test(e.rule)&&!/^giIbd/.test(e.rule)),immune:entries.some(e=>/^(immune|hemeOnc|hemeAnc|bioOral|jakOral|tociOral|gc91|mtx91)/.test(e.rule)||postMonitored.includes(e.id)||['onc11'].includes(e.rule)),ie:entries.some(e=>e.rule==='ie7'),diseaseRisk:entries.some(e=>['dm','onc11','ost','hemeOnc','hemeAnc'].includes(e.rule)),meds:entries.filter(e=>e.kind==='drug').map(e=>e.id)};
+ return {operation:op,implant,complex,routine,clinicalLevel:Math.max(0,...entries.map(e=>e.clinicalLevel||0)),renal:entries.some(e=>String(e.rule).startsWith('renal')),hepatic:entries.some(e=>/^(liver|giIbd)/.test(e.rule)&&!/^giIbd/.test(e.rule)),immune:entries.some(e=>/^(immune|hiv9|hemeOnc|hemeAnc|bioOral|jakOral|tociOral|gc91|mtx91)/.test(e.rule)||postMonitored.includes(e.id)||['onc11'].includes(e.rule)),ie:entries.some(e=>e.rule==='ie7'),diseaseRisk:entries.some(e=>['dm','onc11','ost','hemeOnc','hemeAnc'].includes(e.rule)),meds:entries.filter(e=>e.kind==='drug').map(e=>e.id)};
 }
 function antibioticOptions(v={},ctx={}){
  const notices=[],groups=[];const note=(level,text,refs=[])=>notices.push({level,text,refs});
@@ -65,12 +65,13 @@ function antibioticOptions(v={},ctx={}){
   if(['amox','penv','amoxclav'].includes(id)&&['mild','severe'].includes(v.allergy))warn(3,'Аллергия на пенициллины: не выбирать без профильной оценки.','abCaution');
   if(id==='cephalexin'&&v.allergy==='severe')warn(3,'Не применять при анафилаксии, ангиоотёке или крапивнице после пенициллина; тяжёлые отсроченные реакции также требуют специализированной оценки.','abIE');
   if(!['none','mild','severe'].includes(v.allergy))warn(2,'Аллергологический анамнез не уточнён.','abCaution');
+  if(ctx.clinicalLevel>=2)warn(2,'В сводной оценке есть клинические риски, требующие уточнения.');
   if(ctx.renal||v.renal!=='normal')warn(2,'Проверить функцию почек, диализ и дозу по инструкции конкретного препарата.','abCaution');
   if(ctx.hepatic||v.hepatic!=='normal')warn(2,'Оценить функцию печени и ограничения конкретного препарата.','abCaution');
   if(v.pregnancy!=='no')warn(2,'Уточнить беременность/лактацию или неприменимость вопроса.','abCaution');
   if(v.medReview!=='yes')warn(2,'Не подтверждён полный перечень постоянной терапии.','abInteraction');
   if(['azi','clar'].includes(id)&&v.qt!=='no')warn(2,'Уточнить удлинение QT, электролиты и сочетанную терапию.','abCaution');
-  if(id==='clinda'||v.cdiff==='yes')warn(2,'Оценить риск C. difficile.','abSecond');
+  if(id==='clinda'||v.cdiff==='yes'||!['yes','no'].includes(v.cdiff))warn(2,'Оценить риск C. difficile и анамнез антибиотик-ассоциированных осложнений.','abSecond');
   if(id==='amoxclav'&&v.clavLiver==='yes')warn(3,'Не применять при предшествующем поражении печени из-за этой комбинации.','abCaution');
   for(const med of meds){
    if(med==='war'&&id==='metro'){warn(3,'Варфарин: SDCEP рекомендует не назначать метронидазол.','abInteraction');continue;}
@@ -85,6 +86,7 @@ function antibioticOptions(v={},ctx={}){
  const end=()=>({notices,groups,level:Math.max(0,...notices.map(n=>n.level)),context:ctx});
  if(v.emergency==='yes'){note(3,'Экстренное направление: угроза дыхательным путям, подозрение на сепсис или тяжёлая распространяющаяся инфекция. Не задерживать помощь подбором перорального антибиотика.',['abSD']);return end();}
  if(v.emergency!=='no'||v.adult!=='yes'){note(2,'Подтвердить взрослый возраст и исключить признаки опасной инфекции.');return end();}
+ if(ctx.clinicalLevel>=3){note(2,'В выбранных заболеваниях или терапии выявлен серьёзный клинический риск. Не формировать автоматический выбор антибиотика; необходима очная оценка и индивидуальная тактика.');return end();}
  if(ctx.ie||v.ie==='yes'){
   note(2,'Отдельное показание: подтвердить высокий кардиологический риск и инвазивную стоматологическую манипуляцию.',['abIE']);
   if(v.ie==='yes'&&v.invasive==='yes')addGroup('Профилактика эндокардита (AHA): альтернативы, не комбинация',v.allergy==='none'?['amox']:v.allergy==='severe'?['azi','clar','doxy']:['cephalexin','azi','clar','doxy'],['abIE']);
