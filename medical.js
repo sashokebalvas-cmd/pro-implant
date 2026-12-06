@@ -230,5 +230,13 @@ for(const [id,alias,desc,ref,extra] of [
 db[id]={...db[id],aliases:alias,description:desc,refs:[...db[id].refs,ref,'cypFDA'],extra:extra+' Не менять постоянную терапию самостоятельно.'};}
 // Numeric clinical inputs without a universal laboratory reference interval.
 for(const d of Object.values(db))d.fields=d.fields.map(f=>['bioLast','bioInterval','gcDaily','gcWeeks','gcCort'].includes(f.id)?{...f,type:'number'}:f);
+
+sources.tacSmPC=['Prograf — SmPC, 4.4–4.5',"https://www.medicines.org.uk/emc/product/6720/smpc"];
+sources.cycSmPC=['Neoral — SmPC, 4.4–4.5',"https://www.medicines.org.uk/emc/product/1034/smpc"];
+sources.mmfSmPC=['CellCept — SmPC, 4.4–4.5',"https://www.medicines.org.uk/emc/product/1569/smpc"];
+sources.mmfPeri=['UKCPA — микофенолата мофетил, периоперационное ведение',"https://periop-handbook.ukclinicalpharmacy.org/drug/mycophenolate-mofetil/"];
+db.tac9={...db.tac9,aliases:'Програф, Адваграф',risk:'Нефротоксичность, гиперкалиемия, нейротоксичность, удлинение QT и инфекции. Узкое терапевтическое окно.',refs:['tacSmPC'],extra:'Не прерывать самостоятельно, особенно после трансплантации. При назначении ингибиторов CYP3A4 согласовать альтернативу или мониторинг концентрации, креатинина, электролитов и ЭКГ по показаниям.'};
+db.cyc9={...db.cyc9,aliases:'Сандиммун Неорал',risk:'Нефротоксичность, артериальная гипертензия, инфекции и гиперплазия десны.',refs:['cycSmPC'],extra:'Не прерывать самостоятельно. Макролиды и азолы могут повышать концентрацию циклоспорина; учитывать функцию почек, АД и мониторинг терапии по назначению специалиста.'};
+db.mmf9={...immune9('Микофенолата мофетил','Предшественник микофеноловой кислоты; ингибирует инозинмонофосфатдегидрогеназу и пролиферацию лимфоцитов.','Инфекции, лейкопения и другие цитопении; антибиотики могут снижать экспозицию микофеноловой кислоты.',['Показание, трансплантация и функция трансплантата, дозировка, сопутствующие препараты','Актуальность ОАК и наличие инфекций'],['mmfSmPC','mmfPeri'],'Не отменять самостоятельно. При трансплантации согласовать любые изменения с трансплантологом; послеоперационное ведение индивидуально.'),kind:'drug',category:'Иммуномодулирующая и противовирусная терапия',aliases:'Селлсепт',rule:'immuneDrug9'};
 const sortedEntries=()=>Object.entries(db).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru',{sensitivity:'base'}));
 if(typeof module!=='undefined')module.exports={db,sources,sortedEntries};
