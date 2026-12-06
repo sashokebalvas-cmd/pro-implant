@@ -20,3 +20,26 @@ jobs:
           name: mobile-test
           path: mobile-test.png
           if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: PRO-IMPLANT-test-build
+          path: |
+            index.html
+            medical.js
+            rules.js
+            lab.js
+            app.js
+            style.css
+            sw.js
+            manifest.json
+            icon.png
+            icon512.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: antibiotic-test-screen
+          path: antibiotic-test.png
+          if-no-files-found: ignore
