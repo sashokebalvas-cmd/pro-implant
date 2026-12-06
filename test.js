@@ -24,3 +24,5 @@ const stable24={acute:'no',stable:'yes',specific:'no',consent:'yes',plan:'yes'};
 assert.equal(max('ost',{drug:'onc'}),3);assert.equal(max('ost',{drug:'bp',prior:'yes'}),3);assert.equal(max('onc11',{acute:'yes'}),3);assert.equal(max('onc11',{acute:'no',active:'no',blood:'yes',bone:'no',rt:'no'}),0);assert.equal(max('onc11',{acute:'no',active:'yes',blood:'yes',bone:'no',rt:'no'}),2);console.log('MRONJ and oncology checks passed');
 
 for(const stage of ['0','1','2','3'])assert.equal(max('ost',{drug:'bp',stage}),3);console.log('MRONJ staging safety checks passed');
+
+assert.equal(max('hemeOnc16',{anc:'0',acute:'no'}),3);assert.equal(max('hemeOnc16',{anc:'0.49',acute:'no'}),3);assert.equal(max('hemeOnc16',{anc:'2',plt:'200',acute:'no',active:'no',plan:'yes',bone:'no'}),0);assert.equal(max('hemeOnc16',{acute:'yes'}),3);
