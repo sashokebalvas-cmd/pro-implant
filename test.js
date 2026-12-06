@@ -38,3 +38,5 @@ assert.equal(max('met201',{egfr:'80',acute:'no',fasting:'no'}),0);assert.equal(m
 const {glyStatus}=require('./lab');assert.ok(glyStatus('a','9.2').includes('повышен'));assert.ok(glyStatus('g','12.5','').includes('повышена'));assert.equal(glyStatus('g','3.2',''),'Гипогликемия');
 
 assert.ok(evaluate('met201',{egfr:'85',acute:'no',fasting:'no'})[0].text.includes('отмена метформина'));assert.ok(!evaluate('met201',{egfr:'85',acute:'no',fasting:'no'})[0].text.includes('не допуск'));
+
+{const r=require('./rules');const assert=require('node:assert/strict');assert.equal(r.cardiacCurrent(['enal209','spir209']).length,1);assert.equal(r.cardiacCurrent(['enal209']).length,0);assert.equal(r.prescribingCheck(['lisCard'],['trim'])[0].level,3);assert.equal(r.tripleRx(['lisCard','furo209'],['ibu']),true);}
