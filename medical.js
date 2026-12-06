@@ -228,5 +228,7 @@ for(const [id,alias,desc,ref,extra] of [
 ['bariJak','Олумиант','Ингибитор JAK1/JAK2; важны почечное выведение и транспортёр OAT3.','bariLabel','Кетоконазол и флуконазол не показали клинически значимого влияния на фармакокинетику. Сильные ингибиторы OAT3 (пробенецид) повышают экспозицию.'],
 ['upaJak','Ринвок','Ингибитор JAK; метаболизм преимущественно через CYP3A4.','upaLabel','Сильные ингибиторы CYP3A4 повышают экспозицию; коррекция зависит от показания и дозы.']]){
 db[id]={...db[id],aliases:alias,description:desc,refs:[...db[id].refs,ref,'cypFDA'],extra:extra+' Не менять постоянную терапию самостоятельно.'};}
+// Numeric clinical inputs without a universal laboratory reference interval.
+for(const d of Object.values(db))d.fields=d.fields.map(f=>['bioLast','bioInterval','gcDaily','gcWeeks','gcCort'].includes(f.id)?{...f,type:'number'}:f);
 const sortedEntries=()=>Object.entries(db).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru',{sensitivity:'base'}));
 if(typeof module!=='undefined')module.exports={db,sources,sortedEntries};
