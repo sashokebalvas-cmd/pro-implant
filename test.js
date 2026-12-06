@@ -34,3 +34,5 @@ assert.equal(max('infect20',{active:'yes'}),3);assert.equal(max('odont20',{acute
 assert.equal(max('paget20',{jaw:'yes'}),2);assert.equal(max('rheum20',{acute:'yes'}),3);assert.equal(max('rheum20',{acute:'no',stable:'yes',plan:'yes',specific20:'no'}),0);
 
 assert.equal(max('met201',{egfr:'80',acute:'no',fasting:'no'}),0);assert.equal(max('met201',{egfr:'29',acute:'no',fasting:'no'}),2);assert.equal(max('met201',{acute:'yes'}),3);
+
+const {glyStatus}=require('./lab');assert.ok(glyStatus('a','9.2').includes('повышен'));assert.ok(glyStatus('g','12.5','').includes('повышена'));assert.equal(glyStatus('g','3.2',''),'Гипогликемия');
