@@ -65,6 +65,9 @@ function antibioticOptions(v={},ctx={}){
   if(['amox','penv','amoxclav'].includes(id)&&['mild','severe'].includes(v.allergy))warn(3,'Аллергия на пенициллины: не выбирать без профильной оценки.','abCaution');
   if(id==='cephalexin'&&v.allergy==='severe')warn(3,'Не применять при анафилаксии, ангиоотёке или крапивнице после пенициллина; тяжёлые отсроченные реакции также требуют специализированной оценки.','abIE');
   if(!['none','mild','severe'].includes(v.allergy))warn(2,'Аллергологический анамнез не уточнён.','abCaution');
+  if(v.otherAllergy!=='no')warn(2,'Уточнить аллергию на другие антибиотики, включая выбранный препарат.','abCaution');
+  if(v.currentAntibiotic!=='no')warn(2,'Уточнить текущий или недавний курс антибиотика. При профилактике эндокардита на фоне текущего курса необходим отдельный выбор класса.','abIE');
+  if(v.oral!=='yes'||v.weight40!=='yes')warn(2,'Подтвердить возможность приёма внутрь и массу тела не менее 40 кг; стандартная взрослая схема не рассчитывается.','abCaution');
   if(ctx.clinicalLevel>=2)warn(2,'В сводной оценке есть клинические риски, требующие уточнения.');
   if(ctx.renal||v.renal!=='normal')warn(2,'Проверить функцию почек, диализ и дозу по инструкции конкретного препарата.','abCaution');
   if(ctx.hepatic||v.hepatic!=='normal')warn(2,'Оценить функцию печени и ограничения конкретного препарата.','abCaution');
@@ -83,7 +86,7 @@ function antibioticOptions(v={},ctx={}){
   }
   return {id,name:abNames[id],order:i,level:Math.max(0,...issues.map(x=>x.level)),issues};
  }).sort((a,b)=>a.level-b.level||a.order-b.order)});
- const end=()=>({notices,groups,level:Math.max(0,...notices.map(n=>n.level)),context:ctx});
+ const end=()=>({notices,groups:groups.map(g=>{const kind=g.refs.includes('abIE')?'ie':g.refs.includes('abFirst')?'treatment':'implant';return {...g,kind,candidates:g.candidates.map(p=>({...p,dose:antibioticDoseReference(p,kind,v,ctx)}))};}),level:Math.max(0,...notices.map(n=>n.level)),context:ctx});
  if(v.emergency==='yes'){note(3,'Экстренное направление: угроза дыхательным путям, подозрение на сепсис или тяжёлая распространяющаяся инфекция. Не задерживать помощь подбором перорального антибиотика.',['abSD']);return end();}
  if(v.emergency!=='no'||v.adult!=='yes'){note(2,'Подтвердить взрослый возраст и исключить признаки опасной инфекции.');return end();}
  if(ctx.clinicalLevel>=3){note(2,'В выбранных заболеваниях или терапии выявлен серьёзный клинический риск. Не формировать автоматический выбор антибиотика; необходима очная оценка и индивидуальная тактика.');return end();}
@@ -115,4 +118,27 @@ function antibioticOptions(v={},ctx={}){
  }else note(2,'Уточнить наличие и характер инфекции до выбора препарата.');
  return end();
 }
-if(typeof module!=='undefined')module.exports={evaluate,combinations,interactionFlags,prescribingCheck,tripleRx,cardiacCurrent,postoperativeAssessment,postMonitored,postTransplant,antibioticContext,antibioticOptions};
+
+function antibioticDoseReference(p,kind,v={},ctx={}){
+ const blocked=p.level>=3;const info=[];
+ if(blocked)return {state:'excluded',info};
+ if(p.id==='amox'&&kind==='treatment'&&(ctx.renal||v.renal==='impaired')){
+  info.push({text:'Ограничения британской SmPC для лечебных режимов при массе ≥40 кг и стабильной функции почек: абсолютная СКФ 10–30 мл/мин — максимум 500 мг 2 раза в сутки; менее 10 мл/мин — максимум 500 мг/сут. При диализе и ОПП отдельный режим. Не подставлять индексированную рСКФ автоматически; это пределы инструкции, не готовая схема.',ref:'abAmoxRenal'});
+ }
+ if(p.id==='metro'&&(ctx.hepatic||v.hepatic==='impaired'))info.push({text:'При выраженной печёночной недостаточности клиренс снижается. Британская SmPC предусматривает снижение суточной дозы до одной трети при выраженной недостаточности; это не автоматический расчёт. Проверить конкретную инструкцию и согласовать режим.',ref:'abMetroLiver'});
+ const ready=p.level===0&&v.adult==='yes'&&v.emergency==='no'&&v.medReview==='yes'&&v.otherAllergy==='no'&&v.currentAntibiotic==='no'&&v.weight40==='yes'&&v.oral==='yes'&&v.renal==='normal'&&v.hepatic==='normal'&&v.pregnancy==='no'&&v.cdiff==='no'&&!ctx.renal&&!ctx.hepatic&&!ctx.immune&&!ctx.diseaseRisk&&(ctx.clinicalLevel||0)<2;
+ if(!ready)return {state:'review',info};
+ if(v.ie==='yes'&&v.infection!=='none')return {state:'review',info:[...info,{text:'При одновременных показаниях к лечению инфекции и профилактике эндокардита согласовать единую схему; не складывать дозы автоматически.',ref:'abIE'}]};
+ if(kind==='treatment'){
+  if(v.failure!=='no'||!['yes','no'].includes(v.spread)||!['yes','no'].includes(v.systemic)||!['yes','no'].includes(v.drainage))return {state:'review',info};
+  const items={penv:['500 мг внутрь 4 раза/сут, натощак.','abDosePenv'],amox:['500 мг внутрь 3 раза/сут.','abDoseAmox'],metro:['400 мг внутрь 3 раза/сут.','abDoseMetro']};
+  const q=items[p.id];if(q)return {state:'reference',text:q[0]+' Ориентир SDCEP: 3–5 дней, оценка эффекта желательно на 3-й день. Уточнить доступную лекарственную форму, локальные КР и инструкцию.',ref:q[1],info};
+ }
+ if(kind==='ie'){
+  const items={amox:'2 г',cephalexin:'2 г',azi:'500 мг',clar:'500 мг',doxy:'100 мг'};
+  if(items[p.id])return {state:'reference',text:items[p.id]+' внутрь однократно за 30–60 минут до вмешательства (AHA). Не комбинировать альтернативы.',ref:'abAhaCard',info};
+ }
+ if(kind==='implant'&&p.id==='amox')return {state:'reference',text:'2 г внутрь однократно примерно за 1 час до стандартной имплантации без аугментации — наиболее изученная схема, не универсальная рекомендация. Дополнительная польза послеоперационного курса не установлена.',ref:'abCoch',info};
+ return {state:'review',info};
+}
+if(typeof module!=='undefined')module.exports={evaluate,combinations,interactionFlags,prescribingCheck,tripleRx,cardiacCurrent,postoperativeAssessment,postMonitored,postTransplant,antibioticContext,antibioticOptions,antibioticDoseReference};
