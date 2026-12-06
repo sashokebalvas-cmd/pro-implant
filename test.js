@@ -25,7 +25,7 @@ assert.equal(max('ost',{drug:'onc'}),3);assert.equal(max('ost',{drug:'bp',prior:
 
 for(const stage of ['0','1','2','3'])assert.equal(max('ost',{drug:'bp',stage}),3);console.log('MRONJ staging safety checks passed');
 
-assert.equal(max('hemeOnc16',{anc:'0',acute:'no'}),3);assert.equal(max('hemeOnc16',{anc:'0.49',acute:'no'}),3);assert.equal(max('hemeOnc16',{anc:'2',plt:'200',acute:'no',active:'no',plan:'yes',bone:'no'}),0);assert.equal(max('hemeOnc16',{acute:'yes'}),3);
+assert.equal(max('hemeOnc16',{anc:'0',acute:'no'}),3);assert.equal(max('hemeOnc16',{anc:'0.49',acute:'no'}),3);assert.equal(max('hemeOnc16',{anc:'2',plt:'200',acute:'no',active:'no',plan:'yes',bone:'no',fresh:'yes'}),0);assert.ok(evaluate('hemeOnc16',{anc:'2',plt:'200',acute:'no',active:'no',plan:'yes',bone:'no'}).some(x=>x.level===1));assert.equal(max('hemeOnc16',{acute:'yes'}),3);
 
 assert.equal(max('orn20',{orn:'yes'}),3);assert.equal(max('orn20',{orn:'no',jawgy:'50',plan:'yes',rtdate:'2020-01-01'}),2);assert.equal(max('orn20',{orn:'no',jawgy:'',plan:'yes'}),2);
 
