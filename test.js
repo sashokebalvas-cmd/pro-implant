@@ -30,3 +30,5 @@ assert.equal(max('hemeOnc16',{anc:'0',acute:'no'}),3);assert.equal(max('hemeOnc1
 assert.equal(max('orn20',{orn:'yes'}),3);assert.equal(max('orn20',{orn:'no',jawgy:'50',plan:'yes',rtdate:'2020-01-01'}),2);assert.equal(max('orn20',{orn:'no',jawgy:'',plan:'yes'}),2);
 
 assert.equal(max('infect20',{active:'yes'}),3);assert.equal(max('odont20',{acute:'yes'}),3);assert.equal(max('odont20',{acute:'no',active:'yes',plan:'yes'}),2);
+
+assert.equal(max('paget20',{jaw:'yes'}),2);assert.equal(max('rheum20',{acute:'yes'}),3);assert.equal(max('rheum20',{acute:'no',stable:'yes',plan:'yes',specific20:'no'}),0);
