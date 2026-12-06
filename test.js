@@ -50,3 +50,14 @@ assert.ok(evaluate('met201',{egfr:'85',acute:'no',fasting:'no'})[0].text.include
 {const v={bioActive:'no',bioInfection:'no',bioPlan:'yes',bioLast:'0',bioInterval:'28'};assert.equal(max('bioOral',v),0);assert.equal(max('bioOral',{...v,bioLast:'-1'}),2);assert.equal(max('bioOral',{...v,bioInterval:'0'}),2);assert.equal(max('bioOral',{...v,bioInterval:'abc'}),2);console.log('Biologic clinical input validation passed');}
 
 {const r=require('./rules');for(const id of ['tac9','cyc9','mmf9'])for(const ref of db[id].refs)assert.ok(sources[ref]);for(const p of [{"id":"tac9","drug":"clar","level":3},{"id":"tac9","drug":"itra","level":3},{"id":"tac9","drug":"keto","level":3},{"id":"tac9","drug":"flu","level":2},{"id":"tac9","drug":"mico","level":2},{"id":"tac9","drug":"azi","level":2},{"id":"cyc9","drug":"ery","level":3},{"id":"cyc9","drug":"clar","level":3},{"id":"cyc9","drug":"azi","level":2},{"id":"cyc9","drug":"flu","level":2},{"id":"cyc9","drug":"itra","level":2},{"id":"cyc9","drug":"keto","level":2},{"id":"cyc9","drug":"cipro","level":2},{"id":"cyc9","drug":"trim","level":2},{"id":"cyc9","drug":"cotrim","level":2},{"id":"mmf9","drug":"cipro","level":2},{"id":"mmf9","drug":"amoxclav","level":2},{"id":"mmf9","drug":"amox","level":2},{"id":"mmf9","drug":"metro","level":0}]){const v=r.prescribingCheck([p.id],[p.drug]);assert.equal(v.length,1);assert.equal(v[0].level,p.level);assert.ok(v[0].url);}assert.equal(max('immuneDrug9',{acute:'yes'}),3);assert.ok(require('node:fs').readFileSync('app.js','utf8').includes("'amoxclav'"));console.log('Immunosuppressant individual pair checks passed');}
+
+{const {postoperativeAssessment:p}=require('./rules');const v={airway:'no',sepsis:'no',bleeding:'no',deepSpread:'no',spread:'no',purulence:'no',worsening:'no',otherInfection:'no',systemic:'no',healing:'yes',followup:'yes'};
+assert.equal(p(v).level,0);assert.equal(p({}).level,2);
+for(const k of ['airway','sepsis','bleeding','deepSpread'])assert.equal(p({...v,[k]:'yes'},['tociBio']).level,3);
+for(const k of ['spread','purulence','worsening','systemic','otherInfection'])assert.equal(p({...v,[k]:'yes'}).level,2);
+assert.equal(p({...v,healing:'no'}).level,2);
+assert.equal(p(v,['tociBio']).level,2);assert.ok(p(v,['tociBio']).plans.some(x=>x.text.includes('СРБ')));
+const held={...v,medPlan:{adaBio:{status:'held',sutures:'yes',agreed:'yes'}}};assert.equal(p(held,['adaBio']).level,2);
+const tx={...v,medPlan:{tac9:{transplant:'yes',status:'held',oral:'no',agreed:'no'}}};assert.equal(p(tx,['tac9']).level,2);assert.ok(p(tx,['tac9']).plans[0].text.includes('трансплантационной'));
+assert.equal(p({...tx,airway:'yes'},['tac9']).level,3);
+for(const k of ['postSD','postACR','postToci','postTac','postCyc','postCycNon','postMmf','postTeam'])assert.ok(sources[k]);console.log('Postoperative triage, medication and source checks passed');}
