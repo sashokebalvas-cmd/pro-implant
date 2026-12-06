@@ -22,3 +22,5 @@ for(const id of ['asthma14','copd14','osa14','resp14']){assert.equal(max(id,{acu
 const stable24={acute:'no',stable:'yes',specific:'no',consent:'yes',plan:'yes'};for(const rule of ['stroke24','neuroPsych24']){assert.equal(max(rule,stable24),0);assert.equal(max(rule,{...stable24,acute:'yes'}),3);assert.equal(max(rule,{...stable24,consent:'no'}),3);assert.equal(max(rule,{...stable24,specific:'yes'}),2);assert.equal(max(rule,{...stable24,consent:''}),1);}assert.equal(max('psychDrug23',{acute:'yes'}),3);assert.equal(max('psychDrug23',stable24),2);assert.equal(max('neuro23',{acute:'yes'}),3);console.log('13 neuropsychiatric regression assertions passed');
 
 assert.equal(max('ost',{drug:'onc'}),3);assert.equal(max('ost',{drug:'bp',prior:'yes'}),3);assert.equal(max('onc11',{acute:'yes'}),3);assert.equal(max('onc11',{acute:'no',active:'no',blood:'yes',bone:'no',rt:'no'}),0);assert.equal(max('onc11',{acute:'no',active:'yes',blood:'yes',bone:'no',rt:'no'}),2);console.log('MRONJ and oncology checks passed');
+
+for(const stage of ['0','1','2','3'])assert.equal(max('ost',{drug:'bp',stage}),3);console.log('MRONJ staging safety checks passed');
